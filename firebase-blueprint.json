@@ -1,0 +1,222 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "An e-commerce product listed in the NittoBazar catalog across fruits, groceries, fish, daily essentials, clothing, and shoes & bags.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Product display title in Bengali"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["fruits", "groceries", "fish", "essentials", "clothing", "shoes_bags"],
+          "description": "Product category key"
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Unit or pack size label (e.g., ১ কেজি, ১ ডজন, ১ পিস)"
+        },
+        "price": {
+          "type": "number",
+          "description": "Current selling price in BDT"
+        },
+        "oldPrice": {
+          "type": "number",
+          "description": "Optional previous price in BDT (0 when not discounted)"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Short product description"
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Product photography URL"
+        },
+        "imageFocal": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Focal crop preset for studio category photography"
+        },
+        "inStock": {
+          "type": "boolean",
+          "description": "Availability flag"
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether highlighted in featured selection"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp"
+        }
+      },
+      "required": ["name", "category", "unit", "price", "description", "imageUrl", "imageFocal", "inStock", "featured", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "A customer order submitted through the storefront direct order form.",
+      "type": "object",
+      "properties": {
+        "orderNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Human-readable order identifier"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Customer full name"
+        },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 25,
+          "description": "Customer mobile phone number"
+        },
+        "customerEmail": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional customer email address"
+        },
+        "deliveryAddress": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 300,
+          "description": "Full delivery street address"
+        },
+        "deliveryZone": {
+          "type": "string",
+          "enum": ["dhaka_inside", "dhaka_outside"],
+          "description": "Delivery zone selection"
+        },
+        "deliveryFee": {
+          "type": "number",
+          "description": "Delivery charge in BDT"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["cod", "bkash", "nagad"],
+          "description": "Selected payment method"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional customer delivery note"
+        },
+        "items": {
+          "type": "array",
+          "description": "Line items included in the order (max 50)"
+        },
+        "subtotal": {
+          "type": "number",
+          "description": "Order items subtotal in BDT"
+        },
+        "total": {
+          "type": "number",
+          "description": "Final total including delivery fee in BDT"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "shipped", "delivered", "cancelled"],
+          "description": "Order fulfillment status"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Order submission server timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last status update server timestamp"
+        }
+      },
+      "required": ["orderNumber", "customerName", "customerPhone", "deliveryAddress", "deliveryZone", "deliveryFee", "paymentMethod", "items", "subtotal", "total", "status", "createdAt", "updatedAt"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Storefront contact information (Gmail, phone, address) and delivery rates configurable from the admin panel.",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "tagline": { "type": "string", "maxLength": 160 },
+        "contactEmail": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "contactPhone": { "type": "string", "minLength": 6, "maxLength": 30 },
+        "whatsappNumber": { "type": "string", "maxLength": 30 },
+        "address": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "businessHours": { "type": "string", "maxLength": 100 },
+        "dhakaDeliveryFee": { "type": "number" },
+        "outsideDeliveryFee": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["storeName", "contactEmail", "contactPhone", "address", "dhakaDeliveryFee", "outsideDeliveryFee", "updatedAt"]
+    },
+    "PixelSettings": {
+      "title": "PixelSettings",
+      "description": "Marketing pixel configuration (Meta Pixel, GA4, TikTok Pixel) and event toggles managed in the admin panel.",
+      "type": "object",
+      "properties": {
+        "metaPixelId": { "type": "string", "maxLength": 64 },
+        "metaPixelEnabled": { "type": "boolean" },
+        "gaMeasurementId": { "type": "string", "maxLength": 64 },
+        "gaEnabled": { "type": "boolean" },
+        "tiktokPixelId": { "type": "string", "maxLength": 64 },
+        "tiktokEnabled": { "type": "boolean" },
+        "trackPageView": { "type": "boolean" },
+        "trackViewContent": { "type": "boolean" },
+        "trackAddToCart": { "type": "boolean" },
+        "trackInitiateCheckout": { "type": "boolean" },
+        "trackPurchase": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["metaPixelId", "metaPixelEnabled", "gaMeasurementId", "gaEnabled", "tiktokPixelId", "tiktokEnabled", "trackPageView", "trackViewContent", "trackAddToCart", "trackInitiateCheckout", "trackPurchase", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Explicit admin allowlist entry keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin"] }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Publicly readable catalog of e-commerce products, writable only by verified admins."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders submitted via checkout; readable and updatable only by verified admins."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Publicly readable store contact and pixel configuration docs ('store' and 'pixel'), writable only by verified admins."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Read-only admin membership documents checked by security rules."
+    }
+  }
+}
