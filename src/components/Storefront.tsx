@@ -351,12 +351,12 @@ export function Storefront({
               <path d="M25.3 34L26.6 51M32 34V52M38.7 34L37.4 51" fill="none" stroke="#C99700" strokeWidth="2.4" strokeLinecap="round" opacity="0.9" />
             </svg>
             <span className="flex flex-col">
-              <span className="font-display text-[22px] font-bold leading-none tracking-tight">
-                <span className="text-[#0B4F3A]">গ্রামীণ</span>{' '}
-                <span className="text-[#C08A00]">বাজার</span>
+              <span className="font-display text-[20px] sm:text-[22px] font-bold leading-none tracking-tight">
+                <span className="text-[#0B4F3A]">Gramen</span>
+                <span className="text-[#C08A00]">-Bazar</span>
               </span>
-              <span className="text-[8.5px] font-semibold tracking-[0.42em] text-[#6B7F76] mt-1">
-                GRAMER BAZAR
+              <span className="text-[10px] font-semibold tracking-wide text-[#6B7F76] mt-1">
+                গ্রামীণ বাজার
               </span>
             </span>
           </a>
