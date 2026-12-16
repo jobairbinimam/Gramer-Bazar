@@ -76,10 +76,19 @@ function StoreApp() {
       doc(db, 'settings', 'store'),
       (snap) => {
         if (snap.exists()) {
-          setStoreSettings({
+          const merged = {
             ...DEFAULT_STORE_SETTINGS,
             ...(snap.data() as Partial<StoreSettings>),
-          });
+          };
+          // Older saved settings may still carry the placeholder number;
+          // never show it to customers.
+          if (!merged.contactPhone || merged.contactPhone.includes('1711-000000')) {
+            merged.contactPhone = DEFAULT_STORE_SETTINGS.contactPhone;
+          }
+          if (!merged.whatsappNumber || merged.whatsappNumber.includes('1711-000000')) {
+            merged.whatsappNumber = DEFAULT_STORE_SETTINGS.whatsappNumber;
+          }
+          setStoreSettings(merged);
         }
       },
       (err) => {

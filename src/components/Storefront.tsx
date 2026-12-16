@@ -1,16 +1,20 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
+  Banknote,
   CheckCircle2,
   Clock,
   Mail,
   MapPin,
   Menu,
+  MessageCircle,
   Minus,
   Phone,
   Plus,
   Search,
+  ShieldCheck,
   ShoppingBag,
   Trash2,
+  Truck,
   X,
 } from 'lucide-react';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
@@ -60,13 +64,13 @@ export function Storefront({
   onRemoveFromCart,
   onClearCart,
   onTrackEvent,
-  onOpenAdmin,
 }: StorefrontProps) {
   const [selectedCategory, setSelectedCategory] = useState<'all' | ProductCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [cartOpen, setCartOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
+  const [quickViewQty, setQuickViewQty] = useState(1);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Order form state
@@ -122,14 +126,14 @@ export function Storefront({
     }, 2600);
   };
 
-  const handleAdd = (product: Product, openOrderSection = false) => {
+  const handleAdd = (product: Product, openOrderSection = false, qty = 1) => {
     if (!product.inStock) return;
-    onAddToCart(product, 1);
+    onAddToCart(product, qty);
     onTrackEvent('AddToCart', {
       content_ids: [product.id],
       content_name: product.name,
       content_type: 'product',
-      value: product.price,
+      value: product.price * qty,
     });
     showToast(`"${product.name}" ব্যাগে যোগ করা হয়েছে`);
     if (openOrderSection) {
@@ -139,6 +143,7 @@ export function Storefront({
   };
 
   const handleOpenProduct = (product: Product) => {
+    setQuickViewQty(1);
     setQuickViewProduct(product);
     onTrackEvent('ViewContent', {
       content_ids: [product.id],
@@ -167,6 +172,29 @@ export function Storefront({
       handleAdd(found, false);
     }
   };
+
+  const phoneDigits = storeSettings.contactPhone.replace(/[^\d]/g, '');
+  const phoneHref = `tel:+88${phoneDigits.replace(/^88/, '')}`;
+  const whatsappDigits = (storeSettings.whatsappNumber || storeSettings.contactPhone)
+    .replace(/[^\d]/g, '')
+    .replace(/^0/, '880');
+  const whatsappHref = (message: string) =>
+    `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(message)}`;
+
+  // Product detail: lock background scroll and allow Escape to close.
+  useEffect(() => {
+    if (!quickViewProduct) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setQuickViewProduct(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [quickViewProduct]);
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -275,7 +303,23 @@ export function Storefront({
 
   return (
     <div className="min-h-screen bg-[#FAFAF8] text-[#18181B]">
-      {/* Top Navigation Bar — 3-Zone Contract */}
+      {/* Top info bar */}
+      <div className="bg-[#14532D] text-white text-xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-4">
+          <span className="truncate">
+            সারা বাংলাদেশে হোম ডেলিভারি · ক্যাশ অন ডেলিভারি সুবিধা
+          </span>
+          <a
+            href={phoneHref}
+            className="inline-flex items-center gap-1.5 font-medium whitespace-nowrap shrink-0 hover:underline underline-offset-4"
+          >
+            <Phone className="w-3.5 h-3.5" />
+            <span className="font-mono-num">{storeSettings.contactPhone}</span>
+          </a>
+        </div>
+      </div>
+
+      {/* Top Navigation Bar */}
       <header className="sticky top-0 z-40 bg-[#FAFAF8]/95 backdrop-blur-sm border-b border-[#E5E3DC]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
           {/* Zone 1: Single Brand Wordmark */}
@@ -312,13 +356,6 @@ export function Storefront({
             >
               যোগাযোগ
             </a>
-            <button
-              type="button"
-              onClick={onOpenAdmin}
-              className="hover:text-[#15803D] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              এডমিন প্যানেল
-            </button>
           </nav>
 
           {/* Zone 3: 1 Primary Action Button */}
@@ -377,16 +414,13 @@ export function Storefront({
             >
               যোগাযোগ
             </a>
-            <button
-              type="button"
-              onClick={() => {
-                setMobileNavOpen(false);
-                onOpenAdmin();
-              }}
-              className="py-2 text-left text-[#15803D] font-semibold"
+            <a
+              href={phoneHref}
+              className="py-2 text-[#15803D] font-semibold inline-flex items-center gap-2"
             >
-              এডমিন প্যানেল
-            </button>
+              <Phone className="w-4 h-4" />
+              কল করুন: <span className="font-mono-num">{storeSettings.contactPhone}</span>
+            </a>
           </div>
         )}
       </header>
@@ -454,6 +488,50 @@ export function Storefront({
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Delivery & payment assurance */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="bg-white border border-[#E5E3DC] rounded-xl p-5 flex gap-3.5">
+              <Truck className="w-6 h-6 text-[#15803D] shrink-0" strokeWidth={1.75} />
+              <div>
+                <h3 className="text-sm font-bold text-[#18181B] mb-1">হোম ডেলিভারি</h3>
+                <p className="text-sm text-[#52525B] leading-relaxed">
+                  ঢাকার ভেতরে ডেলিভারি চার্জ{' '}
+                  <span className="font-mono-num font-medium text-[#18181B]">
+                    {formatBDT(storeSettings.dhakaDeliveryFee)}
+                  </span>
+                  , ঢাকার বাইরে{' '}
+                  <span className="font-mono-num font-medium text-[#18181B]">
+                    {formatBDT(storeSettings.outsideDeliveryFee)}
+                  </span>
+                  ।
+                </p>
+              </div>
+            </div>
+            <div className="bg-white border border-[#E5E3DC] rounded-xl p-5 flex gap-3.5">
+              <Banknote className="w-6 h-6 text-[#15803D] shrink-0" strokeWidth={1.75} />
+              <div>
+                <h3 className="text-sm font-bold text-[#18181B] mb-1">ক্যাশ অন ডেলিভারি</h3>
+                <p className="text-sm text-[#52525B] leading-relaxed">
+                  পণ্য হাতে পেয়ে টাকা পরিশোধ করুন। বিকাশ ও নগদেও পেমেন্ট করা যায়।
+                </p>
+              </div>
+            </div>
+            <div className="bg-white border border-[#E5E3DC] rounded-xl p-5 flex gap-3.5">
+              <ShieldCheck className="w-6 h-6 text-[#15803D] shrink-0" strokeWidth={1.75} />
+              <div>
+                <h3 className="text-sm font-bold text-[#18181B] mb-1">পণ্য চেক করে নিন</h3>
+                <p className="text-sm text-[#52525B] leading-relaxed">
+                  ডেলিভারির সময় পণ্য দেখে নিন। কোনো সমস্যা হলে সাথে সাথে কল করুন:{' '}
+                  <a href={phoneHref} className="font-mono-num font-medium text-[#15803D] hover:underline">
+                    {storeSettings.contactPhone}
+                  </a>
+                </p>
               </div>
             </div>
           </div>
@@ -592,9 +670,16 @@ export function Storefront({
                       </h3>
                     </button>
 
-                    <p className="text-sm text-[#52525B] line-clamp-2 mb-4 flex-1">
+                    <p className="text-sm text-[#52525B] line-clamp-2 mb-2">
                       {product.description}
                     </p>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenProduct(product)}
+                      className="text-left text-sm font-medium text-[#15803D] hover:underline underline-offset-4 mb-4 flex-1 cursor-pointer"
+                    >
+                      ছবি ও বিস্তারিত দেখুন →
+                    </button>
 
                     <div className="flex items-baseline justify-between gap-2 mb-4 pt-3 border-t border-[#F2F1EC]">
                       <div className="flex items-baseline gap-2">
@@ -1004,13 +1089,24 @@ export function Storefront({
               <p className="text-sm text-[#52525B] leading-relaxed max-w-md mb-4">
                 {storeSettings.tagline}
               </p>
-              <button
-                type="button"
-                onClick={onOpenAdmin}
-                className="text-sm font-medium text-[#15803D] hover:underline underline-offset-4 cursor-pointer"
-              >
-                স্টোর ও পিক্সেল এডমিন প্যানেল খুলুন →
-              </button>
+              <div className="flex flex-wrap gap-2.5">
+                <a
+                  href={phoneHref}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#15803D] text-white text-sm font-medium rounded-lg hover:bg-[#166534] transition-colors"
+                >
+                  <Phone className="w-4 h-4" />
+                  <span className="font-mono-num">{storeSettings.contactPhone}</span>
+                </a>
+                <a
+                  href={whatsappHref('আসসালামু আলাইকুম, আমি নিত্যবাজার থেকে অর্ডার করতে চাই।')}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-[#E5E3DC] text-[#18181B] text-sm font-medium rounded-lg hover:bg-[#F2F1EC] transition-colors"
+                >
+                  <MessageCircle className="w-4 h-4 text-[#15803D]" />
+                  হোয়াটসঅ্যাপে অর্ডার
+                </a>
+              </div>
             </div>
 
             <div className="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6">
@@ -1026,20 +1122,26 @@ export function Storefront({
                   <span>{storeSettings.contactEmail}</span>
                 </a>
                 <a
-                  href={`tel:${storeSettings.contactPhone}`}
+                  href={phoneHref}
                   className="flex items-center gap-2.5 text-sm text-[#52525B] hover:text-[#15803D]"
                 >
                   <Phone className="w-4 h-4 text-[#15803D] shrink-0" />
                   <span className="font-mono-num">{storeSettings.contactPhone}</span>
                 </a>
-                {storeSettings.whatsappNumber && (
-                  <p className="text-xs text-[#52525B]">
+                <a
+                  href={whatsappHref('আসসালামু আলাইকুম, আমি নিত্যবাজার থেকে অর্ডার করতে চাই।')}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2.5 text-sm text-[#52525B] hover:text-[#15803D]"
+                >
+                  <MessageCircle className="w-4 h-4 text-[#15803D] shrink-0" />
+                  <span>
                     হোয়াটসঅ্যাপ:{' '}
-                    <span className="font-mono-num text-[#18181B]">
-                      {storeSettings.whatsappNumber}
+                    <span className="font-mono-num">
+                      {storeSettings.whatsappNumber || storeSettings.contactPhone}
                     </span>
-                  </p>
-                )}
+                  </span>
+                </a>
               </div>
 
               <div className="space-y-3">
@@ -1056,6 +1158,19 @@ export function Storefront({
                     <span>{storeSettings.businessHours}</span>
                   </div>
                 )}
+                <div className="flex items-start gap-2.5 text-sm text-[#52525B]">
+                  <Truck className="w-4 h-4 text-[#15803D] shrink-0 mt-0.5" />
+                  <span>
+                    ডেলিভারি চার্জ: ঢাকার ভেতরে{' '}
+                    <span className="font-mono-num">{formatBDT(storeSettings.dhakaDeliveryFee)}</span>,
+                    ঢাকার বাইরে{' '}
+                    <span className="font-mono-num">{formatBDT(storeSettings.outsideDeliveryFee)}</span>
+                  </span>
+                </div>
+                <div className="flex items-start gap-2.5 text-sm text-[#52525B]">
+                  <Banknote className="w-4 h-4 text-[#15803D] shrink-0 mt-0.5" />
+                  <span>ক্যাশ অন ডেলিভারি, বিকাশ ও নগদ পেমেন্ট সুবিধা</span>
+                </div>
               </div>
             </div>
           </div>
@@ -1069,17 +1184,25 @@ export function Storefront({
               <a href="#order-form" className="hover:text-[#18181B]">
                 অর্ডার ফরম
               </a>
-              <button
-                type="button"
-                onClick={onOpenAdmin}
-                className="hover:text-[#18181B] cursor-pointer"
-              >
-                এডমিন লগইন
-              </button>
+              <a href="#contact" className="hover:text-[#18181B]">
+                যোগাযোগ
+              </a>
             </div>
           </div>
         </div>
       </footer>
+
+      {/* Floating WhatsApp order button */}
+      <a
+        href={whatsappHref('আসসালামু আলাইকুম, আমি নিত্যবাজার থেকে অর্ডার করতে চাই।')}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="হোয়াটসঅ্যাপে অর্ডার করুন"
+        className="fixed bottom-5 left-5 z-40 inline-flex items-center gap-2 pl-3.5 pr-4 py-3 bg-[#25D366] text-white text-sm font-semibold rounded-full shadow-lg hover:bg-[#1EBE5B] transition-colors"
+      >
+        <MessageCircle className="w-5 h-5" />
+        <span className="hidden sm:inline">হোয়াটসঅ্যাপে অর্ডার</span>
+      </a>
 
       {/* Cart Slide-Over Drawer */}
       {cartOpen && (
@@ -1199,82 +1322,171 @@ export function Storefront({
         </div>
       )}
 
-      {/* Product Detail Quick View Modal */}
+      {/* Product Detail View */}
       {quickViewProduct && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 sm:p-4"
           onClick={() => setQuickViewProduct(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={quickViewProduct.name}
         >
           <div
-            className="bg-white border border-[#E5E3DC] rounded-xl max-w-2xl w-full overflow-hidden grid grid-cols-1 md:grid-cols-2"
+            className="bg-white w-full max-w-3xl max-h-[94dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl shadow-2xl grid grid-cols-1 md:grid-cols-2"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="aspect-[4/3] md:aspect-auto bg-[#F2F1EC]">
+            <div className="relative aspect-[4/3] md:aspect-auto md:min-h-[520px] bg-[#F2F1EC]">
               <ProductImage
                 src={quickViewProduct.imageUrl}
                 alt={quickViewProduct.name}
                 focal={quickViewProduct.imageFocal}
+                eager
               />
+              <button
+                type="button"
+                aria-label="বন্ধ করুন"
+                onClick={() => setQuickViewProduct(null)}
+                className="md:hidden absolute top-3 right-3 p-2 bg-white/95 rounded-full shadow hover:bg-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+              {quickViewProduct.oldPrice &&
+              quickViewProduct.oldPrice > quickViewProduct.price ? (
+                <span className="absolute top-3 left-3 px-2.5 py-1 bg-[#DC2626] text-white text-xs font-bold rounded-full">
+                  {formatBDT(quickViewProduct.oldPrice - quickViewProduct.price)} ছাড়
+                </span>
+              ) : null}
             </div>
-            <div className="p-6 flex flex-col justify-between">
-              <div>
-                <div className="flex items-start justify-between gap-2 mb-2">
-                  <span className="text-xs text-[#52525B]">
-                    {CATEGORY_LABELS[quickViewProduct.category]} · {quickViewProduct.unit}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setQuickViewProduct(null)}
-                    className="p-1 rounded hover:bg-[#F2F1EC] cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-                <h3 className="text-xl font-bold text-[#18181B] mb-2">
-                  {quickViewProduct.name}
-                </h3>
-                <p className="text-sm text-[#52525B] leading-relaxed mb-5">
+
+            <div className="p-5 sm:p-7 flex flex-col">
+              <div className="flex items-start justify-between gap-3 mb-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#15803D] bg-[#15803D]/8 px-2.5 py-1 rounded-full">
+                  {CATEGORY_LABELS[quickViewProduct.category]}
+                </span>
+                <button
+                  type="button"
+                  aria-label="বন্ধ করুন"
+                  onClick={() => setQuickViewProduct(null)}
+                  className="hidden md:block p-1.5 rounded-lg hover:bg-[#F2F1EC] cursor-pointer shrink-0"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <h3 className="text-2xl font-bold text-[#18181B] leading-snug mb-2">
+                {quickViewProduct.name}
+              </h3>
+              <p className="text-sm text-[#52525B] mb-4">
+                পরিমাণ: <span className="font-medium text-[#18181B]">{quickViewProduct.unit}</span>
+                <span aria-hidden="true"> · </span>
+                <span className={quickViewProduct.inStock ? 'text-[#15803D] font-medium' : 'text-[#DC2626] font-medium'}>
+                  {quickViewProduct.inStock ? 'স্টকে আছে' : 'স্টক শেষ'}
+                </span>
+              </p>
+
+              <div className="mb-5">
+                <h4 className="text-sm font-bold text-[#18181B] mb-1.5">পণ্যের বিবরণ</h4>
+                <p className="text-base text-[#3F3F46] leading-7">
                   {quickViewProduct.description}
                 </p>
               </div>
 
-              <div>
-                <div className="flex items-baseline gap-2.5 mb-4">
-                  <span className="font-mono-num text-2xl font-bold text-[#15803D]">
-                    {formatBDT(quickViewProduct.price)}
+              <div className="flex items-baseline gap-2.5 mb-5 pb-5 border-b border-[#E5E3DC]">
+                <span className="font-mono-num text-3xl font-bold text-[#15803D]">
+                  {formatBDT(quickViewProduct.price)}
+                </span>
+                {quickViewProduct.oldPrice &&
+                quickViewProduct.oldPrice > quickViewProduct.price ? (
+                  <span className="font-mono-num text-base text-[#71717A] line-through">
+                    {formatBDT(quickViewProduct.oldPrice)}
                   </span>
-                  {quickViewProduct.oldPrice &&
-                  quickViewProduct.oldPrice > quickViewProduct.price ? (
-                    <span className="font-mono-num text-sm text-[#71717A] line-through">
-                      {formatBDT(quickViewProduct.oldPrice)}
-                    </span>
-                  ) : null}
-                </div>
-                <div className="grid grid-cols-2 gap-2.5">
+                ) : null}
+                <span className="text-sm text-[#52525B]">/ {quickViewProduct.unit}</span>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 mb-4">
+                <span className="text-sm font-medium text-[#18181B]">পরিমাণ</span>
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    disabled={!quickViewProduct.inStock}
-                    onClick={() => {
-                      handleAdd(quickViewProduct, false);
-                      setQuickViewProduct(null);
-                    }}
-                    className="py-2.5 px-4 bg-[#15803D] text-white text-sm font-medium rounded-lg hover:bg-[#166534] disabled:opacity-50 cursor-pointer"
+                    aria-label="পরিমাণ কমান"
+                    onClick={() => setQuickViewQty((q) => Math.max(1, q - 1))}
+                    className="w-9 h-9 flex items-center justify-center border border-[#E5E3DC] rounded-lg hover:bg-[#F2F1EC] cursor-pointer"
                   >
-                    ব্যাগে যোগ করুন
+                    <Minus className="w-4 h-4" />
                   </button>
+                  <span className="font-mono-num text-base font-semibold w-8 text-center">
+                    {quickViewQty}
+                  </span>
                   <button
                     type="button"
-                    disabled={!quickViewProduct.inStock}
-                    onClick={() => {
-                      handleAdd(quickViewProduct, true);
-                      setQuickViewProduct(null);
-                    }}
-                    className="py-2.5 px-4 bg-white border border-[#E5E3DC] text-[#18181B] text-sm font-medium rounded-lg hover:bg-[#F2F1EC] disabled:opacity-50 cursor-pointer"
+                    aria-label="পরিমাণ বাড়ান"
+                    onClick={() => setQuickViewQty((q) => Math.min(200, q + 1))}
+                    className="w-9 h-9 flex items-center justify-center border border-[#E5E3DC] rounded-lg hover:bg-[#F2F1EC] cursor-pointer"
                   >
-                    অর্ডার করুন
+                    <Plus className="w-4 h-4" />
                   </button>
                 </div>
               </div>
+
+              <div className="grid grid-cols-2 gap-2.5 mb-2.5">
+                <button
+                  type="button"
+                  disabled={!quickViewProduct.inStock}
+                  onClick={() => {
+                    handleAdd(quickViewProduct, false, quickViewQty);
+                    setQuickViewProduct(null);
+                  }}
+                  className="py-3 px-3 bg-white border border-[#15803D] text-[#15803D] text-sm font-semibold rounded-lg hover:bg-[#15803D]/5 disabled:opacity-50 cursor-pointer"
+                >
+                  ব্যাগে যোগ করুন
+                </button>
+                <button
+                  type="button"
+                  disabled={!quickViewProduct.inStock}
+                  onClick={() => {
+                    handleAdd(quickViewProduct, true, quickViewQty);
+                    setQuickViewProduct(null);
+                  }}
+                  className="py-3 px-3 bg-[#15803D] text-white text-sm font-semibold rounded-lg hover:bg-[#166534] disabled:opacity-50 cursor-pointer"
+                >
+                  অর্ডার করুন · {formatBDT(quickViewProduct.price * quickViewQty)}
+                </button>
+              </div>
+              <a
+                href={whatsappHref(
+                  `আসসালামু আলাইকুম, আমি "${quickViewProduct.name}" (${quickViewProduct.unit}) ${quickViewQty}টি অর্ডার করতে চাই। দাম: ${formatBDT(quickViewProduct.price * quickViewQty)}`,
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 py-3 px-3 bg-[#25D366]/12 border border-[#25D366]/50 text-[#128C4B] text-sm font-semibold rounded-lg hover:bg-[#25D366]/20 transition-colors mb-5"
+              >
+                <MessageCircle className="w-4 h-4" />
+                হোয়াটসঅ্যাপে অর্ডার করুন
+              </a>
+
+              <ul className="mt-auto space-y-2 text-sm text-[#52525B] pt-4 border-t border-[#E5E3DC]">
+                <li className="flex items-start gap-2.5">
+                  <Truck className="w-4.5 h-4.5 text-[#15803D] shrink-0 mt-0.5" />
+                  <span>
+                    ডেলিভারি চার্জ: ঢাকার ভেতরে {formatBDT(storeSettings.dhakaDeliveryFee)},
+                    ঢাকার বাইরে {formatBDT(storeSettings.outsideDeliveryFee)}
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <Banknote className="w-4.5 h-4.5 text-[#15803D] shrink-0 mt-0.5" />
+                  <span>ক্যাশ অন ডেলিভারি · বিকাশ · নগদ</span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <Phone className="w-4.5 h-4.5 text-[#15803D] shrink-0 mt-0.5" />
+                  <span>
+                    অর্ডার বা তথ্যের জন্য কল করুন:{' '}
+                    <a href={phoneHref} className="font-mono-num font-medium text-[#15803D] hover:underline">
+                      {storeSettings.contactPhone}
+                    </a>
+                  </span>
+                </li>
+              </ul>
             </div>
           </div>
         </div>

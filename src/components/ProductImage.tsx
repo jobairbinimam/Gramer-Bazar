@@ -7,6 +7,7 @@ interface ProductImageProps {
   alt: string;
   focal?: ImageFocal;
   className?: string;
+  eager?: boolean;
 }
 
 const FOCAL_CLASSES: Record<ImageFocal, string> = {
@@ -25,6 +26,7 @@ export function ProductImage({
   alt,
   focal = 'center',
   className = '',
+  eager = false,
 }: ProductImageProps) {
   const [failed, setFailed] = useState(false);
 
@@ -43,7 +45,8 @@ export function ProductImage({
     <img
       src={src}
       alt={alt}
-      loading="lazy"
+      loading={eager ? 'eager' : 'lazy'}
+      fetchPriority={eager ? 'high' : 'auto'}
       decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}

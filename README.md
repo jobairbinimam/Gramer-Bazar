@@ -1,20 +1,25 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# নিত্যবাজার
 
-# Run and deploy your AI Studio app
+তাজা ফলমূল, কাঁচাবাজার, মাছ, দৈনন্দিন সামগ্রী, কাপড়চোপড়, জুতা ও ব্যাগের অনলাইন দোকান।
 
-This contains everything you need to run your app locally.
+- ওয়েবসাইট: https://gramen-bazar.vercel.app/
+- অর্ডার ও তথ্য: 01707-128451
+- পেমেন্ট: ক্যাশ অন ডেলিভারি, বিকাশ, নগদ
+- ডেলিভারি: সারা বাংলাদেশে হোম ডেলিভারি
 
-View your app in AI Studio: https://ai.studio/apps/aada83e8-0ac7-478d-b8be-3478f983ee72
+## প্রযুক্তি
 
-## Run Locally
+React, TypeScript, Vite, Tailwind CSS ও Firebase দিয়ে তৈরি। Vercel-এ হোস্ট করা।
 
-**Prerequisites:**  Node.js
+## লোকালি চালানো
 
+```bash
+npm install
+npm run dev
+```
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## বিল্ড
+
+```bash
+npm run build
+```
