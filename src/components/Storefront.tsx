@@ -349,6 +349,11 @@ export function Storefront({
                 <span className="text-[#063F2A]">Gramen</span>
                 <span className="text-[#B45309]">-Bazar</span>
               </span>
+              <span
+                aria-hidden="true"
+                className="mt-1.5 h-[3px] w-full rounded-full"
+                style={{ background: 'linear-gradient(90deg, #D95D00 0%, #B97E00 55%, #E65100 100%)' }}
+              />
               <span className="text-[10px] font-semibold tracking-wide text-[#075E3B] mt-1">
                 গ্রামীণ বাজার
               </span>
