@@ -13,6 +13,7 @@ import {
   DEFAULT_PIXEL_SETTINGS,
   DEFAULT_PRODUCTS,
   DEFAULT_STORE_SETTINGS,
+  PRODUCT_IMAGE_BY_ID,
 } from './data/catalog';
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
 import {
@@ -149,8 +150,15 @@ function StoreApp() {
     }
   }, [pixelSettings, storeSettings.storeName, appendPixelLog]);
 
-  const displayedProducts =
+  const baseProducts =
     firestoreProducts.length > 0 ? firestoreProducts : DEFAULT_PRODUCTS;
+  // Guarantee every known product shows its own distinct image, even if an
+  // older saved record still points at a shared category picture.
+  const displayedProducts = baseProducts.map((p) =>
+    PRODUCT_IMAGE_BY_ID[p.id]
+      ? { ...p, imageUrl: PRODUCT_IMAGE_BY_ID[p.id], imageFocal: 'center' as const }
+      : p,
+  );
 
   const handleAddToCart = (product: Product, qty = 1) => {
     setCart((prev) => {
