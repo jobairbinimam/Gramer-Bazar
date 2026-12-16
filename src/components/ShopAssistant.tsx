@@ -106,7 +106,7 @@ export function ShopAssistant({
           type="button"
           onClick={() => setOpen(true)}
           aria-label={`${storeSettings.storeName} সহকারীর সাথে কথা বলুন`}
-          className="fixed bottom-5 right-5 z-40 relative inline-flex items-center gap-2 pl-3.5 pr-4 py-3 bg-[#15803D] text-white text-sm font-semibold rounded-full shadow-lg hover:bg-[#166534] transition-colors cursor-pointer"
+          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 pl-3.5 pr-4 py-3 bg-[#15803D] text-white text-sm font-semibold rounded-full shadow-lg hover:bg-[#166534] transition-colors cursor-pointer"
         >
           <MessageCircle className="w-5 h-5" />
           <span>সহকারী</span>
