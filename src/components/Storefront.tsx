@@ -334,28 +334,22 @@ export function Storefront({
             className="flex items-center gap-2.5 whitespace-nowrap shrink-0"
           >
             <svg viewBox="0 0 64 64" className="w-10 h-10 shrink-0" aria-hidden="true">
-              <defs>
-                <linearGradient id="gbLeafGreen" x1="0" y1="1" x2="1" y2="0">
-                  <stop offset="0" stopColor="#0B4F3A" />
-                  <stop offset="1" stopColor="#1E9E5A" />
-                </linearGradient>
-                <linearGradient id="gbLeafGold" x1="0" y1="1" x2="1" y2="0">
-                  <stop offset="0" stopColor="#C08A00" />
-                  <stop offset="1" stopColor="#E8B93C" />
-                </linearGradient>
-              </defs>
-              <path d="M31 24C30 15 24.5 9 16 7.5 16.8 16 22 22 31 24Z" fill="url(#gbLeafGreen)" />
-              <path d="M33.5 23.5C34.5 14.5 40 8.5 48.5 7.5 47.8 16.5 42.5 22 33.5 23.5Z" fill="url(#gbLeafGold)" />
-              <path d="M11 29H53" fill="none" stroke="#0B4F3A" strokeWidth="4" strokeLinecap="round" />
-              <path d="M15.5 33L20 52.5Q20.6 55.5 23.8 55.5H40.2Q43.4 55.5 44 52.5L48.5 33" fill="none" stroke="#0B4F3A" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M25.3 34L26.6 51M32 34V52M38.7 34L37.4 51" fill="none" stroke="#C99700" strokeWidth="2.4" strokeLinecap="round" opacity="0.9" />
+              <path d="M14 30Q32 4 50 30" fill="none" stroke="#D95D00" strokeWidth="3.4" strokeLinecap="round" />
+              <circle cx="21" cy="26" r="5.5" fill="#E65100" />
+              <circle cx="32" cy="21" r="6.5" fill="#B97E00" />
+              <circle cx="43" cy="26" r="5.5" fill="#0E7A3E" />
+              <path d="M32 15C31 9 27.5 5.5 22.5 4.5 23 10 26.5 14 32 15Z" fill="#063F2A" />
+              <path d="M8 33H56" fill="none" stroke="#063F2A" strokeWidth="4" strokeLinecap="round" />
+              <path d="M12 37H52L47 56Q32 60 17 56Z" fill="#0A5C36" fillOpacity="0.10" stroke="#075E3B" strokeWidth="3.4" strokeLinejoin="round" />
+              <path d="M22 37L24 57M32 37V58M42 37L40 57" fill="none" stroke="#9A6B00" strokeWidth="2" />
+              <path d="M14.5 45Q32 48.5 49.5 45M16 51.5Q32 55 48 51.5" fill="none" stroke="#9A6B00" strokeWidth="2" fillRule="evenodd" />
             </svg>
             <span className="flex flex-col">
               <span className="font-display text-[20px] sm:text-[22px] font-bold leading-none tracking-tight">
-                <span className="text-[#0B4F3A]">Gramen</span>
-                <span className="text-[#C08A00]">-Bazar</span>
+                <span className="text-[#063F2A]">Gramen</span>
+                <span className="text-[#B45309]">-Bazar</span>
               </span>
-              <span className="text-[10px] font-semibold tracking-wide text-[#6B7F76] mt-1">
+              <span className="text-[10px] font-semibold tracking-wide text-[#075E3B] mt-1">
                 গ্রামীণ বাজার
               </span>
             </span>
