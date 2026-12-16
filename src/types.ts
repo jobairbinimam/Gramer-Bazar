@@ -27,6 +27,7 @@ export interface Product {
   imageUrl: string;
   imageFocal: ImageFocal;
   inStock: boolean;
+  stock?: number;
   featured: boolean;
   createdAt?: unknown;
   updatedAt?: unknown;
@@ -78,6 +79,11 @@ export interface StoreSettings {
   businessHours: string;
   dhakaDeliveryFee: number;
   outsideDeliveryFee: number;
+  themeColor?: string;
+  headerColor?: string;
+  bannerTitle?: string;
+  bannerSubtitle?: string;
+  bannerImageUrl?: string;
   updatedAt?: unknown;
 }
 

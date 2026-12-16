@@ -57,6 +57,11 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   businessHours: 'প্রতিদিন সকাল ৮:০০ টা — রাত ১০:০০ টা',
   dhakaDeliveryFee: 60,
   outsideDeliveryFee: 120,
+  themeColor: '#15803D',
+  headerColor: '#14532D',
+  bannerTitle: '',
+  bannerSubtitle: '',
+  bannerImageUrl: '',
 };
 
 export const DEFAULT_PIXEL_SETTINGS: PixelSettings = {

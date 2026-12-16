@@ -7,6 +7,7 @@ import {
   LogIn,
   LogOut,
   Package,
+  Palette,
   Pencil,
   Plus,
   RefreshCw,
@@ -69,7 +70,22 @@ interface AdminPanelProps {
   onBackToStore: () => void;
 }
 
-type AdminTab = 'pixel' | 'orders' | 'products' | 'settings';
+type AdminTab = 'pixel' | 'orders' | 'products' | 'settings' | 'theme';
+
+// ছবি ছোট করে data URL বানানো (Firestore-এ সেভের জন্য)
+async function fileToCompressedDataUrl(file: File, maxSize = 900): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, maxSize / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('canvas');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.82);
+}
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
   pending: 'পেন্ডিং',
@@ -109,7 +125,7 @@ export function AdminPanel({
   onSendTestPixelEvent,
   onBackToStore,
 }: AdminPanelProps) {
-  const [activeTab, setActiveTab] = useState<AdminTab>('pixel');
+  const [activeTab, setActiveTab] = useState<AdminTab>('products');
   const [isAdminVerified, setIsAdminVerified] = useState(false);
   const [checkingAdmin, setCheckingAdmin] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -143,6 +159,8 @@ export function AdminPanel({
   const [prodImageUrl, setProdImageUrl] = useState<string>(STUDIO_IMAGE_PRESETS[0].url);
   const [prodImageFocal, setProdImageFocal] = useState<ImageFocal>('center');
   const [prodInStock, setProdInStock] = useState(true);
+  const [prodStock, setProdStock] = useState('');
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [prodFeatured, setProdFeatured] = useState(false);
   const [savingProduct, setSavingProduct] = useState(false);
   const [seedingCatalog, setSeedingCatalog] = useState(false);
@@ -301,8 +319,13 @@ export function AdminPanel({
         businessHours: storeForm.businessHours.trim().slice(0, 100),
         dhakaDeliveryFee: Math.max(0, Math.min(2000, Number(storeForm.dhakaDeliveryFee) || 0)),
         outsideDeliveryFee: Math.max(0, Math.min(2000, Number(storeForm.outsideDeliveryFee) || 0)),
+        themeColor: storeForm.themeColor || '#15803D',
+        headerColor: storeForm.headerColor || '#14532D',
+        bannerTitle: (storeForm.bannerTitle || '').trim().slice(0, 120),
+        bannerSubtitle: (storeForm.bannerSubtitle || '').trim().slice(0, 300),
+        bannerImageUrl: storeForm.bannerImageUrl || '',
         updatedAt: serverTimestamp(),
-      });
+      }, { merge: true });
       setStoreMessage('কন্টাক্ট ও স্টোর সেটিংস সফলভাবে আপডেট হয়েছে।');
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, 'settings/store');
@@ -364,6 +387,7 @@ export function AdminPanel({
     setProdImageUrl(STUDIO_IMAGE_PRESETS[0].url);
     setProdImageFocal('center');
     setProdInStock(true);
+    setProdStock('');
     setProdFeatured(false);
     setShowProductForm(true);
   };
@@ -379,6 +403,7 @@ export function AdminPanel({
     setProdImageUrl(p.imageUrl);
     setProdImageFocal(p.imageFocal || 'center');
     setProdInStock(p.inStock);
+    setProdStock(p.stock != null ? String(p.stock) : '');
     setProdFeatured(p.featured);
     setShowProductForm(true);
   };
@@ -393,38 +418,44 @@ export function AdminPanel({
     setProductMessage(null);
     const id = editingProductId || `prod_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
+    const stockNum = prodStock.trim() === '' ? null : Math.max(0, Number(prodStock) || 0);
+    const payload = {
+      name: prodName.trim().slice(0, 120),
+      category: prodCategory,
+      unit: prodUnit.trim().slice(0, 40),
+      price: numericPrice,
+      oldPrice: numericOld,
+      description: prodDescription.trim().slice(0, 500),
+      imageUrl: prodImageUrl.trim(),
+      imageFocal: prodImageFocal,
+      inStock: stockNum != null ? stockNum > 0 : prodInStock,
+      stock: stockNum,
+      featured: prodFeatured,
+      updatedAt: serverTimestamp(),
+    };
     try {
+      // ডেটাবেসে পণ্য না থাকলে আগে ডিফল্ট পণ্যগুলো সেভ করি, নাহলে নতুন একটা যোগ করলেই বাকিগুলো হারিয়ে যেত
+      if (!hasFirestoreProducts) {
+        const batch = writeBatch(db);
+        for (const prod of DEFAULT_PRODUCTS) {
+          if (prod.id === id) continue;
+          batch.set(doc(db, 'products', prod.id), {
+            name: prod.name, category: prod.category, unit: prod.unit,
+            price: prod.price, oldPrice: prod.oldPrice ?? 0,
+            description: prod.description, imageUrl: prod.imageUrl,
+            imageFocal: prod.imageFocal, inStock: prod.inStock,
+            stock: prod.stock ?? null, featured: prod.featured,
+            createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+          });
+        }
+        await batch.commit();
+      }
       if (editingProductId) {
-        await updateDoc(doc(db, 'products', id), {
-          name: prodName.trim().slice(0, 120),
-          category: prodCategory,
-          unit: prodUnit.trim().slice(0, 40),
-          price: numericPrice,
-          oldPrice: numericOld,
-          description: prodDescription.trim().slice(0, 500),
-          imageUrl: prodImageUrl.trim().slice(0, 1000),
-          imageFocal: prodImageFocal,
-          inStock: prodInStock,
-          featured: prodFeatured,
-          updatedAt: serverTimestamp(),
-        });
-        setProductMessage('পণ্যটি সফলভাবে আপডেট করা হয়েছে।');
+        await setDoc(doc(db, 'products', id), payload, { merge: true });
+        setProductMessage('পণ্যটি সফলভাবে আপডেট করা হয়েছে। সব কাস্টমার এখনই দেখতে পাবেন।');
       } else {
-        await setDoc(doc(db, 'products', id), {
-          name: prodName.trim().slice(0, 120),
-          category: prodCategory,
-          unit: prodUnit.trim().slice(0, 40),
-          price: numericPrice,
-          oldPrice: numericOld,
-          description: prodDescription.trim().slice(0, 500),
-          imageUrl: prodImageUrl.trim().slice(0, 1000),
-          imageFocal: prodImageFocal,
-          inStock: prodInStock,
-          featured: prodFeatured,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-        setProductMessage('নতুন পণ্য সফলভাবে যোগ করা হয়েছে।');
+        await setDoc(doc(db, 'products', id), { ...payload, createdAt: serverTimestamp() });
+        setProductMessage('নতুন পণ্য যোগ করা হয়েছে। সব কাস্টমার এখনই দেখতে পাবেন।');
       }
       setShowProductForm(false);
     } catch (err) {
@@ -435,11 +466,55 @@ export function AdminPanel({
   };
 
   const handleDeleteProduct = async (id: string) => {
+    if (!window.confirm('পণ্যটা মুছে ফেলবেন?')) return;
     try {
       await deleteDoc(doc(db, 'products', id));
       setProductMessage('পণ্যটি মুছে ফেলা হয়েছে।');
     } catch (err) {
       handleFirestoreError(err, OperationType.DELETE, `products/${id}`);
+    }
+  };
+
+  const handleProductImageFile = async (file: File | undefined) => {
+    if (!file) return;
+    setUploadingImage(true);
+    try {
+      setProdImageUrl(await fileToCompressedDataUrl(file, 900));
+      setProductMessage('ছবি যোগ হয়েছে। এখন সংরক্ষণ করুন চাপুন।');
+    } catch {
+      setProductMessage('ছবিটা পড়া যায়নি, অন্য ছবি দিন।');
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const handleExportData = () => {
+    const data = JSON.stringify({ products, storeSettings }, null, 2);
+    const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'gramen-bazar-backup.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportData = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      const batch = writeBatch(db);
+      for (const prod of parsed.products ?? []) {
+        const { id, createdAt, updatedAt, ...rest } = prod;
+        batch.set(doc(db, 'products', id || `prod_${Date.now()}`), { ...rest, updatedAt: serverTimestamp() }, { merge: true });
+      }
+      if (parsed.storeSettings) {
+        const { updatedAt, ...rest } = parsed.storeSettings;
+        batch.set(doc(db, 'settings', 'store'), { ...rest, updatedAt: serverTimestamp() }, { merge: true });
+      }
+      await batch.commit();
+      setProductMessage('ব্যাকআপ থেকে ডেটা ফিরিয়ে আনা হয়েছে।');
+    } catch {
+      setProductMessage('ফাইলটা পড়া যায়নি।');
     }
   };
 
@@ -539,6 +614,7 @@ export function AdminPanel({
     orders: 'অর্ডার ম্যানেজমেন্ট',
     products: 'পণ্য ও মূল্য তালিকা',
     settings: 'কন্টাক্ট ও স্টোর সেটিংস',
+    theme: 'থিম কাস্টমাইজ',
   };
 
   return (
@@ -554,10 +630,11 @@ export function AdminPanel({
         <nav className="p-3 flex lg:flex-col gap-1 overflow-x-auto">
           {(
             [
-              { id: 'pixel', label: 'পিক্সেল সেটআপ', icon: Activity },
+              { id: 'products', label: `পণ্য যোগ/এডিট (${products.length})`, icon: Package },
+              { id: 'theme', label: 'থিম কাস্টমাইজ', icon: Palette },
               { id: 'orders', label: `অর্ডার (${orders.length})`, icon: ClipboardList },
-              { id: 'products', label: `পণ্য (${products.length})`, icon: Package },
-              { id: 'settings', label: 'কন্টাক্ট ও সেটিংস', icon: Settings },
+              { id: 'settings', label: 'দোকান ও সেটিংস', icon: Settings },
+              { id: 'pixel', label: 'পিক্সেল সেটআপ', icon: Activity },
             ] as const
           ).map((item) => {
             const Icon = item.icon;
@@ -1036,6 +1113,8 @@ export function AdminPanel({
                       ডিফল্ট ১৮টি পণ্য ডেটাবেসে সংরক্ষণ করুন
                     </button>
                   )}
+                  <button type="button" onClick={handleExportData} className="px-3 py-2 bg-white border border-[#E5E3DC] text-xs font-medium rounded-lg hover:bg-[#F2F1EC] cursor-pointer">ব্যাকআপ ডাউনলোড</button>
+                  <label className="px-3 py-2 bg-white border border-[#E5E3DC] text-xs font-medium rounded-lg hover:bg-[#F2F1EC] cursor-pointer">ব্যাকআপ ফেরত আনুন<input type="file" accept="application/json" className="hidden" onChange={(e) => handleImportData(e.target.files?.[0])} /></label>
                   <button
                     type="button"
                     onClick={openNewProductForm}
@@ -1165,17 +1244,23 @@ export function AdminPanel({
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-medium mb-1">
-                      ছবির URL (স্টুডিও প্রিসেট অথবা https:// লিংক)
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={prodImageUrl}
-                      onChange={(e) => setProdImageUrl(e.target.value)}
-                      className="w-full px-3 py-2 bg-[#FAFAF8] border border-[#E5E3DC] rounded-lg text-xs font-mono-num"
-                    />
+                  <div className="bg-[#F0FDF4] border border-[#BBF7D0] rounded-xl p-4 space-y-3">
+                    <label className="block text-sm font-bold">পণ্যের ছবি</label>
+                    <div className="flex flex-wrap items-center gap-4">
+                      {prodImageUrl && <img src={prodImageUrl} alt="পণ্যের ছবি" className="w-28 h-20 object-cover rounded-lg border border-[#E5E3DC]" />}
+                      <label className="px-4 py-2.5 bg-[#15803D] text-white text-sm font-semibold rounded-lg cursor-pointer">
+                        {uploadingImage ? 'ছবি উঠছে...' : '📷 মোবাইল/কম্পিউটার থেকে ছবি দিন'}
+                        <input type="file" accept="image/*" className="hidden" onChange={(e) => handleProductImageFile(e.target.files?.[0])} />
+                      </label>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium mb-1">অথবা ছবির লিংক (https://)</label>
+                      <input type="text" value={prodImageUrl.startsWith('data:') ? '' : prodImageUrl} placeholder="https://..." onChange={(e) => setProdImageUrl(e.target.value)} className="w-full px-3 py-2 bg-white border border-[#E5E3DC] rounded-lg text-xs" />
+                    </div>
+                  </div>
+                  <div className="max-w-xs">
+                    <label className="block text-xs font-medium mb-1">স্টক কতটি আছে? (খালি রাখলে শুধু আছে/নেই)</label>
+                    <input type="number" min={0} value={prodStock} onChange={(e) => setProdStock(e.target.value)} placeholder="যেমন: ৫০" className="w-full px-3 py-2 bg-[#FAFAF8] border border-[#E5E3DC] rounded-lg text-sm" />
                   </div>
 
                   <div>
@@ -1275,7 +1360,7 @@ export function AdminPanel({
                                   : 'text-[#DC2626] font-medium'
                               }
                             >
-                              {prod.inStock ? 'স্টকে আছে' : 'স্টক শেষ'}
+                              {prod.inStock ? (prod.stock != null ? `স্টকে আছে (${prod.stock}টি)` : 'স্টকে আছে') : 'স্টক শেষ'}
                             </span>
                           </td>
                           <td className="py-3 px-4 text-right">
@@ -1307,6 +1392,56 @@ export function AdminPanel({
                 </div>
               </div>
             </div>
+          )}
+
+
+          {/* TAB: THEME */}
+          {activeTab === 'theme' && (
+            <form onSubmit={handleSaveStoreSettings} className="bg-white border border-[#E5E3DC] rounded-xl p-6 max-w-3xl space-y-5">
+              <div>
+                <h2 className="text-lg font-bold">থিম কাস্টমাইজ</h2>
+                <p className="text-xs text-[#52525B] mt-1">রঙ আর ব্যানার বদলালে ওয়েবসাইটে সাথে সাথে সব কাস্টমার দেখতে পাবেন। কোডে যেতে হবে না।</p>
+              </div>
+              {storeMessage && <div className="p-3 bg-[#F0FDF4] border border-[#BBF7D0] text-[#15803D] text-xs rounded-lg">{storeMessage}</div>}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium mb-1">প্রধান রঙ (বাটন ইত্যাদি)</label>
+                  <div className="flex items-center gap-3">
+                    <input type="color" value={storeForm.themeColor || '#15803D'} onChange={(e) => setStoreForm((s) => ({ ...s, themeColor: e.target.value }))} className="w-14 h-11 rounded cursor-pointer" />
+                    <span className="text-sm font-mono-num">{storeForm.themeColor || '#15803D'}</span>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium mb-1">উপরের বার / হেডার রঙ</label>
+                  <div className="flex items-center gap-3">
+                    <input type="color" value={storeForm.headerColor || '#14532D'} onChange={(e) => setStoreForm((s) => ({ ...s, headerColor: e.target.value }))} className="w-14 h-11 rounded cursor-pointer" />
+                    <span className="text-sm font-mono-num">{storeForm.headerColor || '#14532D'}</span>
+                  </div>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {[['সবুজ','#15803D','#14532D'],['কমলা','#EA580C','#9A3412'],['নীল','#1D4ED8','#1E3A8A'],['লাল','#DC2626','#7F1D1D'],['বেগুনি','#7C3AED','#4C1D95'],['কালো','#18181B','#000000']].map(([label,tc,hc]) => (
+                  <button key={label} type="button" onClick={() => setStoreForm((s) => ({ ...s, themeColor: tc, headerColor: hc }))} className="px-3 py-1.5 text-xs font-semibold text-white rounded-full cursor-pointer" style={{ background: tc }}>{label}</button>
+                ))}
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1">ব্যানারের বড় লেখা (খালি রাখলে আগেরটাই থাকবে)</label>
+                <input type="text" value={storeForm.bannerTitle || ''} onChange={(e) => setStoreForm((s) => ({ ...s, bannerTitle: e.target.value }))} placeholder="যেমন: ঈদের অফার চলছে!" className="w-full px-3.5 py-2 bg-[#FAFAF8] border border-[#E5E3DC] rounded-lg text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1">ব্যানারের ছোট লেখা</label>
+                <textarea rows={2} value={storeForm.bannerSubtitle || ''} onChange={(e) => setStoreForm((s) => ({ ...s, bannerSubtitle: e.target.value }))} className="w-full px-3.5 py-2 bg-[#FAFAF8] border border-[#E5E3DC] rounded-lg text-sm" />
+              </div>
+              <div className="space-y-3">
+                <label className="block text-xs font-medium">ব্যানারের ছবি</label>
+                {storeForm.bannerImageUrl && <img src={storeForm.bannerImageUrl} alt="ব্যানার" className="w-full max-w-md h-40 object-cover rounded-lg border border-[#E5E3DC]" />}
+                <div className="flex flex-wrap gap-3">
+                  <label className="px-4 py-2.5 bg-[#15803D] text-white text-sm font-semibold rounded-lg cursor-pointer">📷 ব্যানারের ছবি দিন<input type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setStoreForm((s) => ({ ...s, bannerImageUrl: '' })); if (f) { const url = await fileToCompressedDataUrl(f, 1200); setStoreForm((s) => ({ ...s, bannerImageUrl: url })); } }} /></label>
+                  {storeForm.bannerImageUrl && <button type="button" onClick={() => setStoreForm((s) => ({ ...s, bannerImageUrl: '' }))} className="px-4 py-2.5 border border-[#E5E3DC] text-sm rounded-lg cursor-pointer">আগের ব্যানারে ফিরুন</button>}
+                </div>
+              </div>
+              <button type="submit" disabled={savingStore} className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#15803D] text-white text-sm font-semibold rounded-lg disabled:opacity-60 cursor-pointer"><Save className="w-4 h-4" />{savingStore ? 'সেভ হচ্ছে...' : 'থিম সেভ করুন'}</button>
+            </form>
           )}
 
           {/* TAB 4: CONTACT & STORE SETTINGS */}

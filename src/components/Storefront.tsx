@@ -309,7 +309,7 @@ export function Storefront({
   return (
     <div className="min-h-screen bg-[#FAFAF8] text-[#18181B]">
       {/* Top info bar */}
-      <div className="bg-[#14532D] text-white text-xs">
+      <div className="text-white text-xs" style={{ background: storeSettings.headerColor || '#14532D' }}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-4">
           <span className="truncate">
             সারা বাংলাদেশে হোম ডেলিভারি · ক্যাশ অন ডেলিভারি সুবিধা
@@ -478,16 +478,17 @@ export function Storefront({
                   textWrap: 'balance',
                 }}
               >
-                প্রতিদিনের তাজা ফলমূল, বাজার সদাই ও পোশাক এক ঠিকানায়
+                {storeSettings.bannerTitle || 'প্রতিদিনের তাজা ফলমূল, বাজার সদাই ও পোশাক এক ঠিকানায়'}
               </h1>
               <p className="text-base text-[#52525B] leading-relaxed max-w-xl mb-7">
-                বাছাইকৃত মৌসুমি ফল, পদ্মার ইলিশ, মিনিকেট চাল, ফার্মের ডিম, কাঁচা মরিচ, সবজি থেকে শুরু করে দৈনন্দিন ব্যবহারের সামগ্রী, কাপড়চোপড়, জুতা ও ব্যাগ—সবকিছু সরাসরি বাসায় ডেলিভারি।
+                {storeSettings.bannerSubtitle || 'বাছাইকৃত মৌসুমি ফল, পদ্মার ইলিশ, মিনিকেট চাল, ফার্মের ডিম, কাঁচা মরিচ, সবজি থেকে শুরু করে দৈনন্দিন ব্যবহারের সামগ্রী, কাপড়চোপড়, জুতা ও ব্যাগ—সবকিছু সরাসরি বাসায় ডেলিভারি।'}
               </p>
 
               <div className="flex flex-wrap items-center gap-4 mb-8">
                 <a
                   href="#order-form"
-                  className="inline-flex items-center justify-center px-6 py-3 bg-[#15803D] text-white text-sm font-semibold rounded-lg hover:bg-[#166534] transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center justify-center px-6 py-3 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0"
+                  style={{ background: storeSettings.themeColor || '#15803D' }}
                 >
                   সরাসরি অর্ডার করুন
                 </a>
@@ -511,7 +512,7 @@ export function Storefront({
             <div className="lg:col-span-6">
               <div className="h-full min-h-[280px] sm:min-h-[360px] lg:min-h-[420px] rounded-xl overflow-hidden border border-[#E5E3DC] bg-[#F2F1EC]">
                 <img
-                  src={HERO_IMAGE}
+                  src={storeSettings.bannerImageUrl || HERO_IMAGE}
                   alt="তাজা ফলমূল, কাঁচা মরিচ, ফুলকপি, চাল ও প্রতিদিনের বাজার"
                   fetchPriority="high"
                   decoding="async"
