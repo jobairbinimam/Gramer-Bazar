@@ -1113,9 +1113,37 @@ export function Storefront({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-[#E5E3DC]">
             <div className="md:col-span-5">
-              <h3 className="font-display text-2xl font-bold text-[#18181B] mb-2">
-                {storeSettings.storeName}
-              </h3>
+              <a
+                href="#top"
+                aria-label="গ্রামীণ বাজার"
+                className="flex items-center gap-2.5 whitespace-nowrap shrink-0 mb-3 w-fit"
+              >
+                <svg viewBox="0 0 64 64" className="w-11 h-11 shrink-0" aria-hidden="true">
+                  <path d="M14 30Q32 4 50 30" fill="none" stroke="#D95D00" strokeWidth="3.4" strokeLinecap="round" />
+                  <circle cx="21" cy="26" r="5.5" fill="#E65100" />
+                  <circle cx="32" cy="21" r="6.5" fill="#B97E00" />
+                  <circle cx="43" cy="26" r="5.5" fill="#0E7A3E" />
+                  <path d="M32 15C31 9 27.5 5.5 22.5 4.5 23 10 26.5 14 32 15Z" fill="#063F2A" />
+                  <path d="M8 33H56" fill="none" stroke="#063F2A" strokeWidth="4" strokeLinecap="round" />
+                  <path d="M12 37H52L47 56Q32 60 17 56Z" fill="#0A5C36" fillOpacity="0.10" stroke="#075E3B" strokeWidth="3.4" strokeLinejoin="round" />
+                  <path d="M22 37L24 57M32 37V58M42 37L40 57" fill="none" stroke="#9A6B00" strokeWidth="2" />
+                  <path d="M14.5 45Q32 48.5 49.5 45M16 51.5Q32 55 48 51.5" fill="none" stroke="#9A6B00" strokeWidth="2" fillRule="evenodd" />
+                </svg>
+                <span className="flex flex-col">
+                  <span className="font-display text-[24px] font-bold leading-none tracking-tight">
+                    <span className="text-[#063F2A]">Gramen</span>
+                    <span className="text-[#B45309]">-Bazar</span>
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="mt-1.5 h-[3px] w-full rounded-full"
+                    style={{ background: 'linear-gradient(90deg, #D95D00 0%, #B97E00 55%, #E65100 100%)' }}
+                  />
+                  <span className="text-[11px] font-semibold tracking-wide text-[#075E3B] mt-1">
+                    গ্রামীণ বাজার
+                  </span>
+                </span>
+              </a>
               <p className="text-sm text-[#52525B] leading-relaxed max-w-md mb-4">
                 {storeSettings.tagline}
               </p>
