@@ -449,6 +449,8 @@ export function Storefront({
                 <img
                   src={HERO_IMAGE}
                   alt="তাজা ফলমূল, কাঁচা মরিচ, ফুলকপি, চাল ও প্রতিদিনের বাজার"
+                  fetchPriority="high"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />

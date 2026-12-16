@@ -43,6 +43,8 @@ export function ProductImage({
     <img
       src={src}
       alt={alt}
+      loading="lazy"
+      decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className={`w-full h-full object-cover transition-transform duration-300 ease-out ${FOCAL_CLASSES[focal] || 'object-center'} ${className}`}

@@ -1,7 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { collection, doc, onSnapshot, orderBy, query } from 'firebase/firestore';
-import { AdminPanel } from './components/AdminPanel';
+
+// Admin panel is only needed on #admin — load it lazily so storefront
+// visitors do not download it in the initial bundle.
+const AdminPanel = lazy(() =>
+  import('./components/AdminPanel').then((m) => ({ default: m.AdminPanel })),
+);
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Storefront } from './components/Storefront';
 import {
@@ -216,7 +221,14 @@ function StoreApp() {
 
   if (view === 'admin') {
     return (
-      <AdminPanel
+      <Suspense
+        fallback={
+          <div className="min-h-screen flex items-center justify-center text-sm text-[#52525B]">
+            এডমিন প্যানেল লোড হচ্ছে…
+          </div>
+        }
+      >
+        <AdminPanel
         user={user}
         authReady={authReady}
         products={displayedProducts}
@@ -225,8 +237,9 @@ function StoreApp() {
         pixelSettings={pixelSettings}
         pixelLogs={pixelLogs}
         onSendTestPixelEvent={handleSendTestPixelEvent}
-        onBackToStore={openStore}
-      />
+          onBackToStore={openStore}
+        />
+      </Suspense>
     );
   }
 

@@ -3,15 +3,15 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    font-family: 'Hind Siliguri', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: 'Hind Siliguri', system-ui, -apple-system, sans-serif;
   }
 
   .font-display {
-    font-family: 'Hind Siliguri', 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-family: 'Hind Siliguri', system-ui, sans-serif;
   }
 
   .font-mono-num {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-variant-numeric: tabular-nums;
   }
 
