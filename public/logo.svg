@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 84" role="img" aria-label="গ্রামীণ বাজার">
+  <defs>
+    <linearGradient id="leafGreen" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#0B4F3A"/>
+      <stop offset="1" stop-color="#1E9E5A"/>
+    </linearGradient>
+    <linearGradient id="leafGold" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#C08A00"/>
+      <stop offset="1" stop-color="#E8B93C"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(2 10)">
+    <path d="M31 24C30 15 24.5 9 16 7.5 16.8 16 22 22 31 24Z" fill="url(#leafGreen)"/>
+    <path d="M33.5 23.5C34.5 14.5 40 8.5 48.5 7.5 47.8 16.5 42.5 22 33.5 23.5Z" fill="url(#leafGold)"/>
+    <path d="M11 29H53" fill="none" stroke="#0B4F3A" stroke-width="4" stroke-linecap="round"/>
+    <path d="M15.5 33L20 52.5Q20.6 55.5 23.8 55.5H40.2Q43.4 55.5 44 52.5L48.5 33" fill="none" stroke="#0B4F3A" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M25.3 34L26.6 51M32 34V52M38.7 34L37.4 51" fill="none" stroke="#C99700" stroke-width="2.4" stroke-linecap="round" opacity="0.9"/>
+  </g>
+  <text x="78" y="45" font-family="'Hind Siliguri','Noto Sans Bengali',sans-serif" font-size="35" font-weight="700"><tspan fill="#0B4F3A">গ্রামীণ</tspan><tspan fill="#C08A00"> বাজার</tspan></text>
+  <text x="80" y="69" font-family="Arial,Helvetica,sans-serif" font-size="12.5" font-weight="600" letter-spacing="6" fill="#6B7F76">GRAMER BAZAR</text>
+</svg>

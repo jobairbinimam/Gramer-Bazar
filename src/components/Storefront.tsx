@@ -327,12 +327,38 @@ export function Storefront({
       {/* Top Navigation Bar */}
       <header className="sticky top-0 z-40 bg-[#FAFAF8]/95 backdrop-blur-sm border-b border-[#E5E3DC]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Single Brand Wordmark */}
+          {/* Zone 1: Brand Logo */}
           <a
             href="#top"
-            className="font-display text-xl font-bold tracking-tight text-[#18181B] whitespace-nowrap shrink-0"
+            aria-label="গ্রামীণ বাজার"
+            className="flex items-center gap-2.5 whitespace-nowrap shrink-0"
           >
-            {storeSettings.storeName}
+            <svg viewBox="0 0 64 64" className="w-10 h-10 shrink-0" aria-hidden="true">
+              <defs>
+                <linearGradient id="gbLeafGreen" x1="0" y1="1" x2="1" y2="0">
+                  <stop offset="0" stopColor="#0B4F3A" />
+                  <stop offset="1" stopColor="#1E9E5A" />
+                </linearGradient>
+                <linearGradient id="gbLeafGold" x1="0" y1="1" x2="1" y2="0">
+                  <stop offset="0" stopColor="#C08A00" />
+                  <stop offset="1" stopColor="#E8B93C" />
+                </linearGradient>
+              </defs>
+              <path d="M31 24C30 15 24.5 9 16 7.5 16.8 16 22 22 31 24Z" fill="url(#gbLeafGreen)" />
+              <path d="M33.5 23.5C34.5 14.5 40 8.5 48.5 7.5 47.8 16.5 42.5 22 33.5 23.5Z" fill="url(#gbLeafGold)" />
+              <path d="M11 29H53" fill="none" stroke="#0B4F3A" strokeWidth="4" strokeLinecap="round" />
+              <path d="M15.5 33L20 52.5Q20.6 55.5 23.8 55.5H40.2Q43.4 55.5 44 52.5L48.5 33" fill="none" stroke="#0B4F3A" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M25.3 34L26.6 51M32 34V52M38.7 34L37.4 51" fill="none" stroke="#C99700" strokeWidth="2.4" strokeLinecap="round" opacity="0.9" />
+            </svg>
+            <span className="flex flex-col">
+              <span className="font-display text-[22px] font-bold leading-none tracking-tight">
+                <span className="text-[#0B4F3A]">গ্রামীণ</span>{' '}
+                <span className="text-[#C08A00]">বাজার</span>
+              </span>
+              <span className="text-[8.5px] font-semibold tracking-[0.42em] text-[#6B7F76] mt-1">
+                GRAMER BAZAR
+              </span>
+            </span>
           </a>
 
           {/* Zone 2: 5 Single-Line Text Navigation Links */}
