@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   ArrowLeft,
@@ -6,6 +6,8 @@ import {
   ClipboardList,
   LogIn,
   LogOut,
+  Bell,
+  BellRing,
   Package,
   Palette,
   Pencil,
@@ -87,6 +89,60 @@ async function fileToCompressedDataUrl(file: File, maxSize = 900): Promise<strin
   return canvas.toDataURL('image/jpeg', 0.82);
 }
 
+
+// ---- অর্ডার নোটিফিকেশন সাহায্যকারী ----
+function normalizeBdPhone(phone: string): string {
+  let digits = (phone || '').replace(/[^0-9]/g, '');
+  if (digits.startsWith('880')) return digits;
+  if (digits.startsWith('0')) digits = digits.slice(1);
+  return digits ? `880${digits}` : '';
+}
+
+function playOrderSound() {
+  try {
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    [880, 1174, 880].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = freq;
+      osc.type = 'sine';
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.22);
+      gain.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + i * 0.22 + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.22 + 0.2);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(ctx.currentTime + i * 0.22);
+      osc.stop(ctx.currentTime + i * 0.22 + 0.22);
+    });
+  } catch { /* শব্দ না বাজলে নোটিফিকেশনই যথেষ্ট */ }
+  try { navigator.vibrate?.([200, 100, 200]); } catch { /* ignore */ }
+}
+
+async function showOrderNotification(order: Order) {
+  const itemsText = order.items.map((it) => `${it.name} × ${it.quantity}`).join(', ');
+  const title = `🔔 নতুন অর্ডার! #${order.orderNumber}`;
+  const body = `${order.customerName} — ${itemsText} — মোট ${formatBDT(order.total)}`;
+  const options: NotificationOptions = {
+    body,
+    icon: '/favicon.svg',
+    badge: '/favicon.svg',
+    tag: `order-${order.id}`,
+    requireInteraction: true,
+    data: { url: '/#admin' },
+  };
+  try {
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.ready;
+      await reg.showNotification(title, options);
+      return;
+    }
+    throw new Error('no-sw');
+  } catch {
+    try { new Notification(title, options); } catch { /* ignore */ }
+  }
+}
+
 const STATUS_LABELS: Record<OrderStatus, string> = {
   pending: 'পেন্ডিং',
   confirmed: 'কনফার্মড',
@@ -135,6 +191,11 @@ export function AdminPanel({
   const [loadingOrders, setLoadingOrders] = useState(true);
   const [orderFilter, setOrderFilter] = useState<'all' | OrderStatus>('all');
   const [orderSearch, setOrderSearch] = useState('');
+  const [notifPermission, setNotifPermission] = useState<string>(
+    typeof Notification !== 'undefined' ? Notification.permission : 'unsupported',
+  );
+  const [newOrderIds, setNewOrderIds] = useState<string[]>([]);
+  const knownOrderIdsRef = useRef<Set<string> | null>(null);
 
   // Pixel form state
   const [pixelForm, setPixelForm] = useState<PixelSettings>(pixelSettings);
@@ -233,6 +294,20 @@ export function AdminPanel({
         }));
         setOrders(rows);
         setLoadingOrders(false);
+        if (knownOrderIdsRef.current === null) {
+          // প্রথম লোডে পুরনো অর্ডারের জন্য নোটিফিকেশন নয়
+          knownOrderIdsRef.current = new Set(rows.map((r) => r.id));
+        } else {
+          const fresh = rows.filter((r) => !knownOrderIdsRef.current!.has(r.id));
+          if (fresh.length > 0) {
+            fresh.forEach((r) => knownOrderIdsRef.current!.add(r.id));
+            setNewOrderIds((prev) => [...fresh.map((r) => r.id), ...prev]);
+            playOrderSound();
+            if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+              fresh.forEach((r) => void showOrderNotification(r));
+            }
+          }
+        }
       },
       (err) => {
         setLoadingOrders(false);
@@ -257,6 +332,43 @@ export function AdminPanel({
   const handleLogout = async () => {
     await signOut(auth);
   };
+
+  const handleEnableNotifications = async () => {
+    try {
+      if ('serviceWorker' in navigator) {
+        await navigator.serviceWorker.register('/sw.js');
+      }
+    } catch { /* SW ছাড়াও Notification চলবে */ }
+    if (typeof Notification === 'undefined') {
+      setNotifPermission('unsupported');
+      return;
+    }
+    try {
+      const result = await Notification.requestPermission();
+      setNotifPermission(result);
+      if (result === 'granted') {
+        playOrderSound();
+        try {
+          const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.ready : null;
+          if (reg) {
+            await reg.showNotification('✅ অর্ডার নোটিফিকেশন চালু হয়েছে', {
+              body: 'নতুন অর্ডার এলেই এই ডিভাইসে জানিয়ে দেওয়া হবে।',
+              icon: '/favicon.svg',
+              data: { url: '/#admin' },
+            });
+          }
+        } catch { /* ignore */ }
+      }
+    } catch {
+      setNotifPermission(Notification.permission);
+    }
+  };
+
+  // নতুন অর্ডার থাকলে ব্রাউজার ট্যাবের টাইটেলে ব্যাজ
+  useEffect(() => {
+    const base = document.title.replace(/^\(\d+\)\s*/, '');
+    document.title = newOrderIds.length > 0 ? `(${newOrderIds.length}) 🔔 নতুন অর্ডার — ${base}` : base;
+  }, [newOrderIds]);
 
   const handleSavePixel = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -315,6 +427,7 @@ export function AdminPanel({
         contactEmail: storeForm.contactEmail.trim().slice(0, 120),
         contactPhone: storeForm.contactPhone.trim().slice(0, 30),
         whatsappNumber: storeForm.whatsappNumber.trim().slice(0, 30),
+        notificationWhatsappNumber: (storeForm.notificationWhatsappNumber || '').trim().slice(0, 30),
         address: storeForm.address.trim().slice(0, 200),
         businessHours: storeForm.businessHours.trim().slice(0, 100),
         dhakaDeliveryFee: Math.max(0, Math.min(2000, Number(storeForm.dhakaDeliveryFee) || 0)),
@@ -632,7 +745,7 @@ export function AdminPanel({
             [
               { id: 'products', label: `পণ্য যোগ/এডিট (${products.length})`, icon: Package },
               { id: 'theme', label: 'থিম কাস্টমাইজ', icon: Palette },
-              { id: 'orders', label: `অর্ডার (${orders.length})`, icon: ClipboardList },
+              { id: 'orders', label: `অর্ডার (${orders.length})${newOrderIds.length ? ` 🔔${newOrderIds.length}` : ''}`, icon: ClipboardList },
               { id: 'settings', label: 'দোকান ও সেটিংস', icon: Settings },
               { id: 'pixel', label: 'পিক্সেল সেটআপ', icon: Activity },
             ] as const
@@ -643,7 +756,10 @@ export function AdminPanel({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setActiveTab(item.id)}
+                onClick={() => {
+                  setActiveTab(item.id);
+                  if (item.id === 'orders') setNewOrderIds([]);
+                }}
                 className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active
                     ? 'bg-[#15803D] text-white'
@@ -699,6 +815,32 @@ export function AdminPanel({
         </header>
 
         <main className="p-6 max-w-6xl w-full space-y-6">
+          {notifPermission !== 'granted' ? (
+            <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className="flex-1 text-sm text-[#92400E]">
+                <span className="font-bold">🔔 অর্ডার নোটিফিকেশন বন্ধ আছে।</span>{' '}
+                {notifPermission === 'denied'
+                  ? 'ব্রাউজারে অনুমতি বন্ধ করা আছে — ব্রাউজারের সেটিংস থেকে এই সাইটের নোটিফিকেশন চালু করুন।'
+                  : notifPermission === 'unsupported'
+                    ? 'এই ব্রাউজারে নোটিফিকেশন সাপোর্ট নেই।'
+                    : 'চালু করলে নতুন অর্ডার এলেই এই ডিভাইসে শব্দসহ নোটিফিকেশন আসবে। অ্যাডমিন পেজটা খোলা বা ব্যাকগ্রাউন্ড ট্যাবে রাখুন।'}
+              </div>
+              {notifPermission === 'default' && (
+                <button
+                  type="button"
+                  onClick={handleEnableNotifications}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#15803D] text-white text-sm font-bold rounded-lg hover:bg-[#166534] cursor-pointer shrink-0"
+                >
+                  <Bell className="w-4 h-4" /> অর্ডার নোটিফিকেশন চালু করুন
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="bg-[#F0FDF4] border border-[#BBF7D0] rounded-xl px-4 py-3 flex items-center gap-2 text-sm text-[#15803D]">
+              <BellRing className="w-4 h-4 shrink-0" />
+              <span>অর্ডার নোটিফিকেশন চালু আছে — নতুন অর্ডার এলেই এই ডিভাইসে শব্দসহ জানিয়ে দেওয়া হবে। অ্যাডমিন পেজটা খোলা বা ব্যাকগ্রাউন্ড ট্যাবে রাখুন।</span>
+            </div>
+          )}
           {/* KPI Summary Row */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-white border border-[#E5E3DC] rounded-xl p-4">
@@ -1024,7 +1166,7 @@ export function AdminPanel({
                     </thead>
                     <tbody className="divide-y divide-[#F2F1EC]">
                       {filteredOrders.map((order) => (
-                        <tr key={order.id} className="hover:bg-[#FAFAF8]">
+                        <tr key={order.id} className={newOrderIds.includes(order.id) ? 'bg-[#FEF9C3]' : 'hover:bg-[#FAFAF8]'}>
                           <td className="py-3.5 px-4 align-top">
                             <span className="font-mono-num font-semibold text-[#18181B]">
                               #{order.orderNumber}
@@ -1040,6 +1182,16 @@ export function AdminPanel({
                             <div className="font-mono-num text-xs text-[#52525B]">
                               {order.customerPhone}
                             </div>
+                            {normalizeBdPhone(order.customerPhone) && (
+                              <a
+                                href={`https://wa.me/${normalizeBdPhone(order.customerPhone)}?text=${encodeURIComponent(`আসসালামু আলাইকুম ${order.customerName}, আপনার অর্ডার #${order.orderNumber} পেয়েছি। মোট ${formatBDT(order.total)}। ধন্যবাদ!`)}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 mt-1.5 px-2 py-1 bg-[#25D366] text-white text-[11px] font-bold rounded-md hover:bg-[#1DA851]"
+                              >
+                                WhatsApp-এ মেসেজ
+                              </a>
+                            )}
                           </td>
                           <td className="py-3.5 px-4 align-top max-w-xs">
                             <ul className="space-y-0.5 text-xs text-[#18181B]">
@@ -1517,6 +1669,22 @@ export function AdminPanel({
                     className="w-full px-3.5 py-2 bg-[#FAFAF8] border border-[#E5E3DC] rounded-lg text-sm font-mono-num"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium mb-1">🔔 অর্ডার নোটিফিকেশনের WhatsApp নম্বর</label>
+                <input
+                  type="text"
+                  value={storeForm.notificationWhatsappNumber || ''}
+                  onChange={(e) =>
+                    setStoreForm((s) => ({ ...s, notificationWhatsappNumber: e.target.value }))
+                  }
+                  placeholder="যেমন: 01707-128451"
+                  className="w-full px-3.5 py-2 bg-[#FAFAF8] border border-[#E5E3DC] rounded-lg text-sm font-mono-num"
+                />
+                <p className="text-[11px] text-[#71717A] mt-1">
+                  এই নম্বরটা সংরক্ষণ থাকবে। অটোমেটিক WhatsApp মেসেজ পাঠাতে WhatsApp Business API লাগে — সেটা চালু হলে এই নম্বরেই অর্ডারের খবর যাবে। এখন অর্ডার এলে ডিভাইস নোটিফিকেশন আসবে, আর অর্ডার তালিকা থেকে ক্রেতাকে WhatsApp মেসেজ পাঠাতে পারবেন।
+                </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

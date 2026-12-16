@@ -75,6 +75,7 @@ export interface StoreSettings {
   contactEmail: string;
   contactPhone: string;
   whatsappNumber: string;
+  notificationWhatsappNumber?: string;
   address: string;
   businessHours: string;
   dhakaDeliveryFee: number;
