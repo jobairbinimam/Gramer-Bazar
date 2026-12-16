@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   Banknote,
   CheckCircle2,
@@ -36,6 +36,11 @@ import {
   StoreSettings,
 } from '../types';
 import { ProductImage } from './ProductImage';
+
+// Shop assistant chat — lazy so it never slows the first paint.
+const ShopAssistant = lazy(() =>
+  import('./ShopAssistant').then((m) => ({ default: m.ShopAssistant })),
+);
 
 interface StorefrontProps {
   products: Product[];
@@ -1203,6 +1208,16 @@ export function Storefront({
         <MessageCircle className="w-5 h-5" />
         <span className="hidden sm:inline">হোয়াটসঅ্যাপে অর্ডার</span>
       </a>
+
+      {/* Shop assistant chat (bottom-right; WhatsApp stays bottom-left) */}
+      <Suspense fallback={null}>
+        <ShopAssistant
+          products={products}
+          storeSettings={storeSettings}
+          onAddToCart={(p) => handleAdd(p)}
+          onOpenProduct={handleOpenProduct}
+        />
+      </Suspense>
 
       {/* Cart Slide-Over Drawer */}
       {cartOpen && (
