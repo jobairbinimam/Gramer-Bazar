@@ -1,6 +1,6 @@
 import { PixelSettings, Product, ProductCategory, StoreSettings } from '../types';
 
-export const HERO_IMAGE = '/src/assets/images/hero_bangla_market_1796139104556.jpg';
+export const HERO_IMAGE = '/hero-all-products.svg';
 
 export const STUDIO_IMAGE_PRESETS = [
   {
@@ -24,8 +24,8 @@ export const STUDIO_IMAGE_PRESETS = [
     url: '/src/assets/images/cat_shoes_bags_1796139106874.jpg',
   },
   {
-    label: 'বাজার ও ফলমূল স্পেশাল (হিরো স্টুডিও)',
-    url: '/src/assets/images/hero_bangla_market_1796139104556.jpg',
+    label: 'সব পণ্য একসাথে (হিরো)',
+    url: '/hero-all-products.svg',
   },
 ] as const;
 
